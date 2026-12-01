@@ -56,7 +56,8 @@ Règles : une migration par changement, ne jamais modifier une migration déjà 
 
 - **Application** : un merge sur `main` déclenche la mise en ligne automatique par Cloudflare Workers Builds (le repo GitHub est connecté au Worker dans le tableau de bord Cloudflare). Chaque branche obtient une URL de prévisualisation.
   - Commande de build : `npm run build` · commande de déploiement : `npx wrangler deploy`
-  - Variables à renseigner dans Cloudflare (production) : `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` (aussi en variables de build), `NUXT_SUPABASE_SECRET_KEY` et `NUXT_ANTHROPIC_API_KEY` en **secrets**.
+  - Variables à renseigner dans Cloudflare (production) : `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`, `NUXT_PUBLIC_SITE_URL` (aussi en variables de build), `NUXT_SUPABASE_SECRET_KEY` et `NUXT_ANTHROPIC_API_KEY` en **secrets**.
+- **Comptes et emails** : les comptes sont créés sur invitation (page `/admin/utilisateurs`), les emails sont envoyés par Supabase. Réglages Supabase à faire à la main (URL, inscription publique désactivée, modèles d'email, SMTP en production) : voir [Exploitation → Comptes et authentification](docs/operations.md#comptes-et-authentification).
 - **Base de données** : les nouvelles migrations sont appliquées au projet Supabase **prod** par GitHub Actions après le merge (`.github/workflows/db-migrate.yml`). Secrets GitHub à créer : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD`.
 - **Tâches automatiques** : déclarées dans `nuxt.config.ts` (`nitro.scheduledTasks`) et dans `wrangler.jsonc` (`triggers.crons`), en heure UTC. En local, une tâche se lance à la main via `http://localhost:3000/_nitro/tasks/<nom-de-la-tâche>`.
 

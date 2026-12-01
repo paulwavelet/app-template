@@ -79,5 +79,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         block
       />
     </UForm>
+    <p class="text-center text-sm">
+      <ULink
+        to="/mot-de-passe-oublie"
+        class="text-primary font-medium"
+      >
+        Mot de passe oublié ?
+      </ULink>
+    </p>
+    <p class="text-center text-sm text-muted">
+      Pas encore de compte ? Demandez une invitation à un administrateur.
+    </p>
   </section>
 </template>

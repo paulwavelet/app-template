@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const user = useSupabaseUser()
 const supabase = useSupabaseClient()
+// UX only: hides the admin link for non-admins. The admin routes check the permission themselves.
+const { can } = useCurrentUser()
 
 async function signOut() {
   await supabase.auth.signOut()
@@ -32,6 +34,13 @@ async function signOut() {
             to="/notes"
             variant="ghost"
             label="Notes"
+          />
+          <UButton
+            v-if="can('users:manage')"
+            to="/admin/utilisateurs"
+            variant="ghost"
+            icon="i-lucide-users"
+            label="Utilisateurs"
           />
           <UButton
             v-if="user"

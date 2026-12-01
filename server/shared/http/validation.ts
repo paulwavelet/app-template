@@ -1,4 +1,4 @@
-import { getQuery, readBody, type H3Event } from 'h3'
+import { getQuery, getRouterParams, readBody, type H3Event } from 'h3'
 import type { z } from 'zod'
 import { ValidationError } from '../kernel/errors'
 
@@ -19,4 +19,8 @@ export async function readValidatedJson<S extends z.ZodType>(event: H3Event, sch
 
 export function getValidatedQueryParams<S extends z.ZodType>(event: H3Event, schema: S): z.infer<S> {
   return parse(schema, getQuery(event))
+}
+
+export function getValidatedRouterParams<S extends z.ZodType>(event: H3Event, schema: S): z.infer<S> {
+  return parse(schema, getRouterParams(event))
 }

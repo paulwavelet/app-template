@@ -8,7 +8,11 @@ import { serverSupabaseClient } from '#supabase/server'
 import { useRuntimeConfig } from '#imports'
 import type { Database } from '../../app/types/database.types'
 import { systemClock } from './kernel/clock'
+import { makeChangeUserRoles } from '../modules/access/application/change-user-roles'
 import { makeGetAccess } from '../modules/access/application/get-access'
+import { makeInviteUser } from '../modules/access/application/invite-user'
+import { makeListUsers } from '../modules/access/application/list-users'
+import { SupabaseAuthUserDirectory } from '../modules/access/infrastructure/supabase-auth-user-directory'
 import { SupabaseUserRoleRepository } from '../modules/access/infrastructure/supabase-user-role-repository'
 import { makeBuildDailyDigest } from '../modules/notes/application/build-daily-digest'
 import { makeCreateNote } from '../modules/notes/application/create-note'
@@ -21,6 +25,7 @@ function buildUseCases(db: SupabaseClient<Database>) {
   const roles = new SupabaseUserRoleRepository(db)
   return {
     getAccess: makeGetAccess({ roles }),
+    changeUserRoles: makeChangeUserRoles({ roles }),
     listAllNotes: makeListAllNotes({ notes }),
     listNotes: makeListNotes({ notes }),
     createNote: makeCreateNote({ notes }),
@@ -37,15 +42,40 @@ export async function useCases(event: H3Event) {
 }
 
 /**
+ * Account management (admin page /admin/utilisateurs). Two clients on purpose:
+ * - Supabase Auth admin API with the SECRET key (list accounts, send invitations): RLS cannot express it;
+ * - roles with the signed-in admin's session, so the user_roles RLS policies still apply.
+ * Call it only AFTER requirePermission(event, 'users:manage').
+ */
+export async function userManagementUseCases(event: H3Event) {
+  const config = useRuntimeConfig(event)
+  const directory = new SupabaseAuthUserDirectory(createAdminClient())
+  const roles = new SupabaseUserRoleRepository(await serverSupabaseClient<Database>(event))
+  return {
+    listUsers: makeListUsers({ directory, roles }),
+    inviteUser: makeInviteUser({
+      directory,
+      roles,
+      // From configuration only, never from the request (no open redirect).
+      invitationRedirectUrl: new URL('/nouveau-mot-de-passe', config.public.siteUrl).toString(),
+    }),
+  }
+}
+
+/** Supabase client with the secret key: BYPASSES Row Level Security. Server only. */
+function createAdminClient() {
+  const config = useRuntimeConfig()
+  const secretKey = config.supabase.secretKey
+  if (!secretKey) throw new Error('Missing NUXT_SUPABASE_SECRET_KEY.')
+  return createClient<Database>(config.public.supabase.url, secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
+/**
  * Use cases for scheduled tasks (no user). Uses the secret key, which BYPASSES Row Level Security:
  * only call it from server/tasks, never from an API route.
  */
 export function systemUseCases() {
-  const config = useRuntimeConfig()
-  const secretKey = config.supabase.secretKey
-  if (!secretKey) throw new Error('Missing NUXT_SUPABASE_SECRET_KEY for scheduled tasks.')
-  const db = createClient<Database>(config.public.supabase.url, secretKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  })
-  return buildUseCases(db)
+  return buildUseCases(createAdminClient())
 }

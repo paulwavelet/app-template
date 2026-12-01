@@ -23,7 +23,8 @@ export const PERMISSIONS = {
   'notes:read-own': ['admin', 'member'],
   'notes:write-own': ['admin', 'member'],
   'notes:read-all': ['admin'],
-  // Managing who has which role is always admin-only.
+  // Managing accounts and who has which role is always admin-only.
+  'users:manage': ['admin'],
   'access:manage-roles': ['admin'],
 } as const satisfies Record<string, readonly Role[]>
 
