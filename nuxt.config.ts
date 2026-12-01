@@ -23,13 +23,19 @@ export default defineNuxtConfig({
       login: '/login',
       callback: '/confirm',
       // Public pages. Every other page requires a signed-in user.
-      exclude: ['/'],
+      // The password pages must stay public: the visitor arrives from an email link, not yet signed in.
+      exclude: ['/', '/mot-de-passe-oublie', '/nouveau-mot-de-passe'],
     },
   },
 
   runtimeConfig: {
     // Server-only secrets. Set them through env vars (NUXT_ANTHROPIC_API_KEY…), never here.
     anthropicApiKey: '',
+    public: {
+      // Public URL of the app (NUXT_PUBLIC_SITE_URL). Links in auth emails point here;
+      // it must be listed in Supabase > Authentication > URL Configuration.
+      siteUrl: 'http://localhost:3000',
+    },
   },
 
   nitro: {
