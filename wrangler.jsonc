@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Rename per app (it becomes the Worker name and its *.workers.dev URL).
+  "name": "app-template",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Workers Logs: structured logs from server/shared/logger.ts are searchable in the Cloudflare dashboard.
+  "observability": {
+    "enabled": true
+  },
+  // Cron triggers, in UTC. Each expression must match a key of `nitro.scheduledTasks` in nuxt.config.ts.
+  // "0 5 * * *" = every day at 05:00 UTC (06:00 Paris in winter, 07:00 in summer).
+  "triggers": {
+    "crons": ["0 5 * * *"]
+  }
+}

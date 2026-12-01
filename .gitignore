@@ -1,0 +1,43 @@
+# Dependencies
+node_modules
+
+# Nuxt / Nitro / Cloudflare build output
+.nuxt
+.output
+.data
+.nitro
+.cache
+.wrangler
+dist
+
+# Secrets: never commit them (copy .env.example to .env instead)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Supabase local state
+supabase/.branches
+supabase/.temp
+
+# Superpowers working files (specs and plans are not committed: they go stale)
+.superpowers/
+docs/superpowers/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Tests
+playwright-report
+test-results
+blob-report
+coverage
+
+# Logs and OS files
+logs
+*.log
+.DS_Store
+Thumbs.db
+.idea
+.fleet

@@ -1,0 +1,51 @@
+{
+  "name": "app-template",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:rls": "node scripts/check-rls.mjs",
+    "check": "npm run lint && npm run typecheck && npm run check:rls && npm run test",
+    "db:new": "supabase migration new",
+    "db:types": "supabase gen types typescript --linked > app/types/database.types.ts"
+  },
+  "dependencies": {
+    "@nuxt/ui": "4.13.1",
+    "@nuxtjs/supabase": "2.1.0",
+    "@supabase/supabase-js": "2.120.0",
+    "nuxt": "4.7.1",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.46",
+    "vue-router": "5.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@nuxt/eslint": "1.17.0",
+    "@playwright/test": "1.65.1",
+    "eslint": "10.16.0",
+    "supabase": "3.4.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.3.14",
+    "wrangler": "4.169.1"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "workerd": true,
+    "vue-demi": true,
+    "fsevents": false
+  }
+}

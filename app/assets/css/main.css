@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/*
+ * Accessibility: Nuxt UI's default primary shade (500) is too light for text on white
+ * (WCAG AA needs a 4.5:1 contrast ratio). Use darker shades in light mode.
+ * The e2e accessibility test fails if a color change breaks contrast.
+ */
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+}
