@@ -45,6 +45,7 @@ Modular monolith, hexagonal. Business code lives in `server/modules/<module>/dom
 8. **Never claim** a test, command or check ran or passed unless you ran it in this session and saw the result. A feature is not done until it is verified (`npm run check`, e2e, and a real walkthrough with the Playwright MCP for UI changes).
 9. **Never delete, skip or weaken a test** to make an implementation pass. Never bypass hooks (`--no-verify`).
 10. **No unrequested changes.** Propose them, wait for his OK. Check `git status` before starting; never overwrite or discard existing changes without asking.
+11. **Authentication is Supabase Auth** (`@nuxtjs/supabase`): never custom passwords, sessions, tokens, user tables duplicating `auth.users`, or auth emails. Accounts by admin invitation by default. Details: `.claude/rules/security.md` → Authentication.
 
 ## How to work
 
