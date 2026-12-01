@@ -21,4 +21,4 @@ Les applications métier ont plusieurs profils d'utilisateurs (par exemple direc
 ## Conséquences
 - Ajouter un rôle métier = une migration (`alter type public.app_role add value …`) + la matrice des droits + `docs/business-rules.md`.
 - Une requête de plus par appel d'API pour lire les rôles (petite, indexée, mise en cache le temps de la requête).
-- Pas encore d'écran de gestion des rôles : le premier administrateur se nomme en SQL (voir `docs/operations.md`).
+- Le premier administrateur se nomme en SQL (voir `docs/operations.md`). Les rôles des autres utilisateurs se gèrent depuis l'écran `/admin/utilisateurs` (ajouté par l'ADR 0005).
