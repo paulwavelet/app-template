@@ -16,6 +16,12 @@ describe('permissions (who can do what)', () => {
     expect(can(['member'], 'notes:write-own')).toBe(true)
     expect(can(['member'], 'notes:read-all')).toBe(false)
     expect(can(['member'], 'access:manage-roles')).toBe(false)
+    expect(can(['member'], 'users:manage')).toBe(false)
+  })
+
+  it('keeps account management admin-only', () => {
+    expect(PERMISSIONS['users:manage']).toEqual(['admin'])
+    expect(PERMISSIONS['access:manage-roles']).toEqual(['admin'])
   })
 
   it('gives admins every permission', () => {

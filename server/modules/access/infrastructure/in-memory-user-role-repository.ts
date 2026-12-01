@@ -14,4 +14,17 @@ export class InMemoryUserRoleRepository implements UserRoleRepository {
   async rolesOf(userId: string): Promise<Role[]> {
     return toRoles(this.rolesByUser.get(userId) ?? [])
   }
+
+  async rolesOfMany(userIds: readonly string[]): Promise<Map<string, Role[]>> {
+    const result = new Map<string, Role[]>()
+    for (const userId of userIds) {
+      const roles = await this.rolesOf(userId)
+      if (roles.length > 0) result.set(userId, roles)
+    }
+    return result
+  }
+
+  async setRoles(userId: string, roles: readonly Role[]): Promise<void> {
+    this.rolesByUser.set(userId, [...roles])
+  }
 }
