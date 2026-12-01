@@ -70,7 +70,7 @@ Send:
 - a short "Comment tester" list (3–6 concrete steps with what he should see);
 - any risk or trade-off he should know.
 
-**Never merge without his explicit OK.** Merging is the `ship` skill.
+**Never merge without his explicit OK.** Merging is the `release` skill.
 
 ## Done when
 
