@@ -1,7 +1,10 @@
-/** Safe French message sent by the server (AppError, 4xx), or the fallback. Never shows technical details. */
+/**
+ * Message to show after a failed API call. Server AppErrors (they carry a `data.code`) have a safe
+ * French message written for the user; anything else (unexpected 500, network) gets the fallback.
+ */
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  const data = (error as { data?: { message?: unknown, statusCode?: unknown } } | null)?.data
-  const status = typeof data?.statusCode === 'number' ? data.statusCode : 0
-  if (status >= 400 && status < 500 && typeof data?.message === 'string' && data.message) return data.message
+  const body = (error as { data?: { message?: unknown, data?: { code?: unknown } } } | null)?.data
+  const code = body?.data?.code
+  if (typeof code === 'string' && code !== 'INTERNAL_ERROR' && typeof body?.message === 'string' && body.message) return body.message
   return fallback
 }

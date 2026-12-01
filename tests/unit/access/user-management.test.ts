@@ -5,7 +5,7 @@ import { makeListUsers } from '../../../server/modules/access/application/list-u
 import type { Access } from '../../../server/modules/access/domain/access'
 import { InMemoryUserDirectory } from '../../../server/modules/access/infrastructure/in-memory-user-directory'
 import { InMemoryUserRoleRepository } from '../../../server/modules/access/infrastructure/in-memory-user-role-repository'
-import { ConflictError, ForbiddenError, ValidationError } from '../../../server/shared/kernel/errors'
+import { ConflictError, DependencyError, ForbiddenError, ValidationError } from '../../../server/shared/kernel/errors'
 import { MAX_PAGE_SIZE } from '../../../server/shared/kernel/pagination'
 
 const REDIRECT = 'https://app.example.fr/nouveau-mot-de-passe'
@@ -51,6 +51,15 @@ describe('user management use cases (in-memory adapters)', () => {
     it('refuses to create an account more powerful than the inviter\'s', async () => {
       await expect(invite()({ actor: member, email: 'marie@entreprise.fr', role: 'admin' })).rejects.toThrow(ForbiddenError)
       expect(directory.sentInvitations).toEqual([])
+    })
+
+    it('tells the admin the invitation left when only the role could not be saved', async () => {
+      roles.setRoles = async () => {
+        throw new Error('database down')
+      }
+      await expect(invite()({ actor: admin, email: 'marie@entreprise.fr', role: 'admin' })).rejects.toThrow(DependencyError)
+      await expect(invite()({ actor: admin, email: 'paul@entreprise.fr', role: 'admin' })).rejects.toThrow(/Invitation envoyée/)
+      expect(directory.sentInvitations.map(i => i.email)).toEqual(['marie@entreprise.fr', 'paul@entreprise.fr'])
     })
 
     it('reports an existing account as a conflict', async () => {
