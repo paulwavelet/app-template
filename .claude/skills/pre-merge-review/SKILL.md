@@ -34,6 +34,7 @@ Nothing is "done" until it is verified for real. Run every step; report honestly
 - [ ] Every server route: input validated with Zod server-side; never trust client data.
 - [ ] Every server route starts with `requirePermission(event, …)` (or `requireRole`, or `requireUser` only for truly user-agnostic routes) — grep `server/api` for routes without one. Roles come from `user_roles`, never from the request. No route relies on the UI hiding a button.
 - [ ] New permissions are in `server/modules/access/domain/permissions.ts` with unit tests; tables restricted by role use `public.has_role()` in their policies.
+- [ ] Authentication only through Supabase Auth (`.claude/rules/security.md` → Authentication): no password column, custom token, session cookie, user table duplicating `auth.users`, or auth email sent by the app. `auth.admin.*` and the secret key only server-side, behind `requirePermission`. Auth `redirectTo` built from `siteUrl`, never from the request.
 - [ ] Injection: no SQL string concatenation; Supabase query builder or parameterised RPC only.
 - [ ] XSS: no `v-html` with user or external content.
 - [ ] CSRF: state-changing actions are POST/PUT/PATCH/DELETE with session protection; no GET that modifies data.

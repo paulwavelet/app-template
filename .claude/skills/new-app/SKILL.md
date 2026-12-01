@@ -50,11 +50,15 @@ Ask a few questions per message, offer examples, accept "je ne sais pas encore":
 3. **Les rôles** : pour chaque type d'utilisateur, ce qu'il doit pouvoir faire et ce qu'il ne doit **pas** pouvoir faire. Qui administre (gère les comptes et les droits) ?
 4. **Les données principales** : les « objets » de l'app (chantiers, appels d'offres, fournisseurs…) en une ligne chacun.
 5. **Les connexions prévues** : outils externes (BOAMP, Kizeo, EBP…), tâches automatiques (« chaque matin… »), usage de l'IA. Only listed here, built later.
+6. **Comment on obtient un compte** (explain the three options in one line each, recommend the first):
+   - **Sur invitation d'un administrateur** (recommandé pour un outil d'entreprise) : personne ne s'inscrit seul, l'admin invite par email depuis la page « Utilisateurs ». Built in the template.
+   - **Inscription libre** : n'importe qui peut créer un compte (rare pour un outil interne). Supabase setting + a sign-up page.
+   - **Inscription + validation par un admin** : la personne s'inscrit, l'admin valide avant qu'elle accède à quoi que ce soit. Built later as a feature, on Supabase Auth (`signUp` + `profiles.status`), never a custom account system.
 
 Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it to:
 - `CLAUDE.md` app block (name + 2–3 sentence business description, replacing the `_to fill_` line);
 - `README.md` title and intro;
-- `docs/business-rules.md` (users, roles in plain words; remove the `notes` example section);
+- `docs/business-rules.md` (users, roles, how accounts are created, in plain words; remove the `notes` example section);
 - `docs/architecture.md` (planned modules and external services, marked "prévu").
 
 ## Step 2 · Rename
@@ -66,6 +70,12 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - Clicks: supabase.com → New project → organisation for dev (free plan), name `<slug>-dev`, region **West EU (Paris)**, DB password generated and saved in his password manager.
 - He pastes the **Project ref** (URL `…/project/<ref>`). Replace `REPLACE_WITH_DEV_PROJECT_REF` in `.mcp.json`. Ask him to restart the Code session and approve the Supabase MCP; after the restart, resume from `## Mise en place`.
 - Verify `list_tables` answers. Apply every migration of `supabase/migrations/` with `apply_migration`, in filename order. Run `get_advisors` (security, performance) and report. Regenerate types (`generate_typescript_types`) into `app/types/database.types.ts`.
+- **Then, in a separate message, authentication settings** (Supabase Auth sends the emails; these settings are not in the code). Numbered clicks, values from `docs/operations.md` → « Réglages Supabase », items 1–4:
+  1. Authentication → URL Configuration: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**` (preview URL added at step 7).
+  2. Authentication → Sign In / Providers → Email: « Confirm email » on, minimum password length 8.
+  3. Invitation mode (step 1 answer): turn **off** « Allow new users to sign up ». Public sign-up modes: leave it on.
+  4. Authentication → Emails → Templates: in « Invite user » and « Reset password », replace the link with the one given in `docs/operations.md` (copy it for him; he pastes it). Offer to write the French wording of both emails.
+- Tell him: on this dev project, Supabase's built-in email service only sends to the members of his Supabase team, about 2 emails per hour. Enough to test with his own address; real emails come with step 8.
 
 ## Step 4 · Local keys (`.env`)
 - `cp .env.example .env` (never open it afterwards). Tell him which value goes where, one line each:
@@ -74,12 +84,16 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
   - `NUXT_SUPABASE_SECRET_KEY`: same page → **secret** key (server only, never shared).
   - `NUXT_ANTHROPIC_API_KEY`: leave empty unless the app uses AI now (step 6).
 - `git check-ignore .env` must print `.env`.
-- `npm run dev`, open http://localhost:3000 with the Playwright MCP, screenshot. Ask him to open it too and **create his account** (sign up, confirm email).
+- `NUXT_PUBLIC_SITE_URL` stays `http://localhost:3000` locally.
+- `npm run dev`, open http://localhost:3000 with the Playwright MCP, screenshot. Ask him to open it too (the login page loads; his account comes at step 5).
 
 ## Step 5 · Roles and first admin
 - From the step 1 roles, propose role slugs (`direction`, `conducteur_travaux`, `charge_appels_offres`…) and a permission matrix in a table (`<area>:<action>` → roles). Keep `admin`; keep `member` only if a "basic user" exists. Get his "oui".
 - New migration (`db-migration` skill): `alter type public.app_role add value '<role>';` per role. Update `ROLES` and `PERMISSIONS` in `server/modules/access/domain/permissions.ts` (remove the `notes:*` example permissions only when the `notes` module is removed) and their unit tests. Describe each role in `docs/business-rules.md`.
-- Apply the migration to DEV. Make **him** admin on DEV: `execute_sql` with the insert from `docs/operations.md` → "Nommer le premier administrateur", using his email. He reloads the app: admin features show.
+- Apply the migration to DEV. Add each new role's French name to `ROLE_LABELS` in `app/composables/useUsers.ts`.
+- **His account** (public sign-up is off): clicks Supabase → Authentication → Users → Add user → **Create new user**, his email, a password he keeps, « Auto Confirm User » ticked. Wait for "c'est fait".
+- Make **him** admin on DEV: `execute_sql` with the insert from `docs/operations.md` → « Créer le premier compte et nommer le premier administrateur », using his email. He signs in on `/login`: the « Utilisateurs » link shows.
+- Let him try, and say what to expect: « Mot de passe oublié ? » with his email → email received → `/nouveau-mot-de-passe` → new password works. Inviting a colleague works only for members of his Supabase team until SMTP is set (step 8).
 - `npm run check` passes. Offer to remove the `notes` example now or when the first real module exists.
 
 ## Step 6 · Anthropic console (only if the app uses AI, else mark "plus tard")
@@ -87,21 +101,30 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 
 ## Step 7 · Cloudflare (first time online)
 - Clicks: Workers & Pages → Create → Import a repository → his GitHub repo. Build and deploy commands from `README.md` → "Mise en ligne". Production branch `main`, preview deployments on.
-- Variables: build AND runtime `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`; secrets `NUXT_SUPABASE_SECRET_KEY`, `NUXT_ANTHROPIC_API_KEY`. **PROD values** (step 8 project), never DEV.
+- Variables: build AND runtime `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`, `NUXT_PUBLIC_SITE_URL` (the production address: the `workers.dev` URL or his domain; update it if the domain changes); secrets `NUXT_SUPABASE_SECRET_KEY`, `NUXT_ANTHROPIC_API_KEY`. **PROD values** (step 8 project), never DEV.
+- Add the preview URL pattern (`https://*-<worker>.<account>.workers.dev/**`) to the DEV project's Redirect URLs.
 - Billing notifications on.
 
 ## Step 8 · Supabase PROD + CI
 - Project `<slug>-prod`, EU region, **Pro plan** once real data arrives (explain: daily backups, never paused, about 25 $/month).
 - GitHub → Settings → Environments → `production` (optionally "required reviewers": him). Add the secrets listed in `.github/workflows/db-migrate.yml`, by name; he pastes the values.
+- **Authentication settings on PROD**, same four clicks as step 3 with the production address (Site URL and Redirect URLs).
+- **Emails (separate message), before any real user is invited.** Explain: Supabase's built-in email service is for testing only (only his team, about 2 emails/hour, no guarantee — check the current limits on supabase.com « Custom SMTP » with WebFetch and say what you found). Real emails need a sending service:
+  1. Propose a provider with a free tier (Resend or Brevo); he creates the account and adds his company domain (SPF/DKIM DNS records: guide him, or ask who manages his domain).
+  2. Supabase PROD → Authentication → Emails → SMTP Settings: enable custom SMTP, sender `no-reply@<his domain>`, sender name = app name, host/port/user/password from the provider (he pastes the password himself).
+  3. Test: « Mot de passe oublié ? » on the production URL with his address after step 9; the email arrives from his domain, not in spam.
+- Write in `docs/operations.md` which provider sends the emails and who owns the account (never the password).
 
 ## Step 9 · First deploy
 - PR from `chore/bootstrap`, CI green (`gh pr checks --watch`), preview URL checked with Playwright MCP. He merges (explain the button). Watch the build and the `db-migrate` run.
-- On the production URL: he creates his account, then names himself admin **himself** in the Supabase PROD dashboard (SQL editor, query from `docs/operations.md`); Claude never runs SQL on prod. Screenshot of the prod app.
+- On PROD: he creates his account in the Supabase PROD dashboard (Authentication → Users → Add user → Create new user, Auto Confirm), then names himself admin **himself** (SQL editor, query from `docs/operations.md`); Claude never runs SQL on prod. He signs in on the production URL, then invites a first colleague from « Utilisateurs » and checks the email arrives. Screenshot of the prod app.
 - Fill `docs/operations.md`: URLs, project refs (not secrets), where each secret lives, who owns which account. Tick the last `## Mise en place` box.
 
 ## Done when
 - [ ] Fiche projet validated and written to CLAUDE.md, README, docs.
+- [ ] Account creation mode chosen (invitation by default) and written in `docs/business-rules.md`.
 - [ ] Roles and permission matrix validated, migration applied on DEV, he is admin on DEV.
+- [ ] Supabase Auth configured on DEV (and PROD when online): URLs, sign-up setting, invite and reset email templates; custom SMTP on PROD.
 - [ ] `npm run check` passes; local app loads (screenshot) — run in this session.
 - [ ] (When online) PR CI green, preview and production URLs work, he is admin on PROD, spend limit and billing alerts set.
 - [ ] No template placeholder left; `## Mise en place` checklist up to date.
