@@ -47,7 +47,7 @@ Un cron se déclare à **deux endroits**, qui doivent rester identiques : `nuxt.
 ## Procédures
 
 ### Mettre en production
-Merger la PR sur `main` (skill `ship`). Cloudflare déploie l'app, la CI applique les migrations sur la base prod.
+Merger la PR sur `main` (skill `release`). Cloudflare déploie l'app, la CI applique les migrations sur la base prod.
 
 ### Récupérer les améliorations du modèle
 Le repo `app-template` de l'organisation évolue (règles, recettes, garde-fous, CI). Pour les récupérer dans cette app : dire à Claude « mets à jour le harness » (skill `sync-harness`). Seul le harness est mis à jour, jamais le code métier, et tout passe par une PR. Le modèle d'origine et le dernier commit synchronisé sont notés dans `.claude/template.json`.

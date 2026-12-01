@@ -53,7 +53,7 @@ Modular monolith, hexagonal. Business code lives in `server/modules/<module>/dom
 - Start any new functionality with the `feature` skill. It decides between a quick plan in chat and the Superpowers flow (brainstorming → plan → TDD → verification).
 - Plan before implementing anything non-trivial. Implement incrementally, verify after each important step.
 - Use the project skills — they encode how things are done here:
-  `new-app` · `feature` · `db-migration` · `new-screen` · `scheduled-job` · `external-integration` · `ai-feature` · `pre-merge-review` · `ship` · `update-docs` · `sync-harness` (bring in the template's latest harness).
+  `new-app` · `feature` · `db-migration` · `new-screen` · `scheduled-job` · `external-integration` · `ai-feature` · `pre-merge-review` · `release` · `update-docs` · `sync-harness` (bring in the template's latest harness).
 - Bugs: use `superpowers:systematic-debugging` — find the root cause before fixing.
 
 ### Superpowers specs and plans are local only

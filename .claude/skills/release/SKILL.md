@@ -1,9 +1,9 @@
 ---
-name: ship
+name: release
 description: Use when a reviewed pull request goes to production — merging and deploying. Triggers on "mets en ligne", "on passe en prod", "c'est validé, merge", "déploie", "publie la nouvelle version", and also "ça ne marche plus en prod, reviens en arrière".
 ---
 
-# Ship to production
+# Release to production
 
 Production holds his real company data. Go slowly, verify, and be ready to roll back.
 
