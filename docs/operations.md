@@ -82,7 +82,7 @@ Ces réglages ne sont pas dans le code : ils se font à la main dans le tableau 
 
 1. **Authentication → URL Configuration**
    - **Site URL** : `http://localhost:3000` sur dev ; l'adresse de production sur prod.
-   - **Redirect URLs** : ajouter `<adresse>/confirm` et `<adresse>/nouveau-mot-de-passe` pour chaque adresse utilisée avec ce projet. Dev : `http://localhost:3000/**` et l'adresse des previews (`https://*-<nom-du-worker>.<sous-domaine>.workers.dev/**`). Prod : l'adresse de production. Sans cela, les liens des emails renvoient vers la page d'accueil et ne fonctionnent pas.
+   - **Redirect URLs** : ajouter `<adresse>/confirm` et `<adresse>/nouveau-mot-de-passe` pour chaque adresse utilisée avec ce projet. Dev : `http://localhost:3000/**`. Prod : l'adresse de production. Sans cela, les liens des emails renvoient vers la page d'accueil et ne fonctionnent pas.
 2. **Authentication → Sign In / Providers → Email** : laisser « Confirm email » activé ; mot de passe de 8 caractères minimum (comme l'application).
 3. **Authentication → Sign In / Providers** : **désactiver « Allow new users to sign up »** (mode invitation). Les invitations envoyées par un administrateur continuent de fonctionner.
 4. **Authentication → Emails → Templates** : remplacer le lien des modèles suivants (le texte autour peut être personnalisé, en français) :

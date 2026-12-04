@@ -71,7 +71,7 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - He pastes the **Project ref** (URL `…/project/<ref>`). Replace `REPLACE_WITH_DEV_PROJECT_REF` in `.mcp.json`. Ask him to restart the Code session and approve the Supabase MCP; after the restart, resume from `## Mise en place`.
 - Verify `list_tables` answers. Apply every migration of `supabase/migrations/` with `apply_migration`, in filename order. Run `get_advisors` (security, performance) and report. Regenerate types (`generate_typescript_types`) into `app/types/database.types.ts`.
 - **Then, in a separate message, authentication settings** (Supabase Auth sends the emails; these settings are not in the code). Numbered clicks, values from `docs/operations.md` → « Réglages Supabase », items 1–4:
-  1. Authentication → URL Configuration: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**` (preview URL added at step 8).
+  1. Authentication → URL Configuration: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**`.
   2. Authentication → Sign In / Providers → Email: « Confirm email » on, minimum password length 8.
   3. Invitation mode (step 1 answer): turn **off** « Allow new users to sign up ». Public sign-up modes: leave it on.
   4. Authentication → Emails → Templates: in « Invite user » and « Reset password », replace the link with the one given in `docs/operations.md` (copy it for him; he pastes it). Offer to write the French wording of both emails.
@@ -110,7 +110,7 @@ Explain first (ADR 0006): Cloudflare **hosts** the app; **GitHub Actions puts it
 ## Step 8 · Supabase PROD + CI
 - Project `<slug>-prod`, EU region, **Pro plan** once real data arrives (explain: daily backups, never paused, about 25 $/month).
 - GitHub → Settings → **Environments** → **New environment** `production`. Add the secrets listed at the top of `.github/workflows/deploy.yml` (Environment secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD`) and its **Environment variables** `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_KEY` (PROD project URL and **publishable** key: public by design). He pastes the values.
-- Previews (recommended): environment `preview` with the same two variables, **DEV** values; optionally the secret `NUXT_SUPABASE_SECRET_KEY` (DEV secret key: needed only to test invitations and scheduled tasks on a preview). Add `https://*-<worker>.<subdomain>.workers.dev/**` to the DEV project's Redirect URLs.
+- Previews (recommended): environment `preview` with the same two variables, **DEV** values; optionally the secret `NUXT_SUPABASE_SECRET_KEY` (DEV secret key: needed only to test invitations and scheduled tasks on a preview). No Supabase change needed: on a preview, email links point to `NUXT_PUBLIC_SITE_URL` (`http://localhost:3000` by default), so invitations and password resets are tested locally.
 - **Authentication settings on PROD**, same four clicks as step 3 with the production address (Site URL and Redirect URLs).
 - **Emails (separate message), before any real user is invited.** Explain: Supabase's built-in email service is for testing only (only his team, about 2 emails/hour, no guarantee — check the current limits on supabase.com « Custom SMTP » with WebFetch and say what you found). Real emails need a sending service:
   1. Propose a provider with a free tier (Resend or Brevo); he creates the account and adds his company domain (SPF/DKIM DNS records: guide him, or ask who manages his domain).

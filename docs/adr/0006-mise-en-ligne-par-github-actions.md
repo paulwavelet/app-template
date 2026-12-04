@@ -49,4 +49,4 @@ Après « mets à jour le harness » (skill `sync-harness`), qui apporte les wor
 3. GitHub : secrets du repo `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` ; variables de l'environnement `production` (valeurs des **Build variables** actuelles de Workers Builds).
 4. Cloudflare : **déconnecter** Workers Builds du Worker (Settings → Build → Disconnect). Ne rien supprimer d'autre.
 5. Merger la PR : la CI passe sur `main`, puis **Deploy (production)** met en ligne. Vérifier le run et l'application.
-6. Facultatif : environnement GitHub `preview` et URL des previews dans les Redirect URLs du projet Supabase dev.
+6. Facultatif : environnement GitHub `preview` (valeurs **dev**) pour activer les previews.
