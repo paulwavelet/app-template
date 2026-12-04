@@ -83,9 +83,11 @@ jobs:
         if: steps.config.outputs.migrate == 'true'
         run: npx supabase link --project-ref "$PROJECT_REF"
       # Supabase CLI v3 targets the local stack unless told otherwise, and asks for consent without --yes.
+      # --include-all: a migration created before the last one applied (two pull requests in parallel,
+      # merged in the other order) is applied too, instead of failing the deploy.
       - name: Apply pending migrations
         if: steps.config.outputs.migrate == 'true'
-        run: npx supabase db push --remote --yes
+        run: npx supabase db push --remote --include-all --yes
       - name: Deploy the Worker
         if: steps.config.outputs.deploy == 'true'
         run: npx wrangler deploy

@@ -10,13 +10,17 @@ name: Preview
 # `preview` environment variables (DEV values, public): NUXT_PUBLIC_SUPABASE_URL, NUXT_PUBLIC_SUPABASE_KEY.
 # `preview` environment secret (DEV value, optional): NUXT_SUPABASE_SECRET_KEY — needed only by account
 # management (invitations) and scheduled tasks.
+# `preview` environment secrets (optional, recommended): SUPABASE_ACCESS_TOKEN, SUPABASE_DEV_PROJECT_REF —
+# the pull request's new migrations are then applied to the shared DEV database before the preview is
+# published (ADR 0007), so its schema matches the code. Without them, apply them by hand (Supabase MCP).
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
 
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Never stop a run halfway through applying a migration to the DEV database: the next push waits.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -41,6 +45,8 @@ jobs:
       NUXT_PUBLIC_SUPABASE_URL: ${{ vars.NUXT_PUBLIC_SUPABASE_URL }}
       NUXT_PUBLIC_SUPABASE_KEY: ${{ vars.NUXT_PUBLIC_SUPABASE_KEY }}
       NUXT_SUPABASE_SECRET_KEY: ${{ secrets.NUXT_SUPABASE_SECRET_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DEV_PROJECT_REF: ${{ secrets.SUPABASE_DEV_PROJECT_REF }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check configuration
@@ -65,6 +71,11 @@ jobs:
       - name: Build the app with the DEV values
         if: steps.config.outputs.ready == 'true'
         run: npm run build
+      # Shared DEV database: a destructive migration ships alone, once main no longer uses what it removes
+      # (check:migrations, ADR 0007), so applying a pull request's migrations here does not break the others.
+      - name: Bring the DEV database up to date
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/apply-dev-migrations.mjs
       - name: Publish the preview
         id: publish
         if: steps.config.outputs.ready == 'true'

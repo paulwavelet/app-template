@@ -22,11 +22,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: check:migrations compares the pull request with its base branch.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Destructive migrations ship alone (ADR 0007)
+        if: github.event_name == 'pull_request'
+        run: npm run check:migrations -- "origin/${{ github.base_ref }}"
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run check:rls
