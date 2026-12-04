@@ -13,6 +13,7 @@ Production holds his real company data. Go slowly, verify, and be ready to roll 
 - [ ] CI is green: `gh pr checks <number>`.
 - [ ] He tested the preview and **explicitly** said OK in this conversation. If not, ask: "Tu as testé la version de prévisualisation ? Je mets en ligne ?"
 - [ ] If the PR contains a migration, tell him in French what it changes in the data, and that it will run on production automatically.
+- [ ] Part of a two-step schema change (ADR 0007)? Follow « Two-step schema change » below: his one OK covers both PRs.
 
 ## 1. Merge
 
@@ -57,13 +58,22 @@ Database:
 - What to watch for in the coming days.
 - If something went wrong: what happened, what you did, what remains.
 
+## Two-step schema change (ADR 0007)
+
+His single OK covers PR 1 (code stops using the column/table) and PR 2 (the destructive migration alone). The OK must have been given for **both**, in this conversation, after the plain-words explanation from `db-migration`.
+1. Release PR 1 with sections 1–4 above: merge, CI on `main`, **Deploy (production)** green, smoke test, logs clean for about 15 minutes.
+2. Anything wrong at step 1 (red run, failed smoke test, new errors): **stop**. Do not merge PR 2. Roll back or fix as usual, tell him what happened and that PR 2 waits.
+3. All good: update PR 2 on the new `main` (`gh pr update-branch <n>` or rebase), mark it ready (`gh pr ready <n>`), wait for green CI (`gh pr checks <n> --watch`, typecheck now passes), then merge it and release it with sections 1–4 again.
+4. Tell him, in French: both steps are live, what was removed, nothing to do on his side.
+If the session must end between the two steps, tell him to come back with « on reprend la suppression en deux temps » and list the two PR numbers in your message.
+
 ## 7. Record
 
 - [ ] Add notable operations info to `docs/operations.md` (new env var, new cron, procedure, incident and fix) via `update-docs`, in a small follow-up PR if needed.
 
 ## Done when
 
-- [ ] PR merged with his explicit OK.
+- [ ] PR merged with his explicit OK (for a two-step schema change: one OK for both, PR 2 merged only after PR 1 was verified live).
 - [ ] CI on `main` and the **Deploy (production)** run both succeeded — checked, not assumed.
 - [ ] Production smoke test passed with the Playwright MCP.
 - [ ] Logs checked after deploy: no new errors.

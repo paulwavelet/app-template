@@ -70,7 +70,7 @@ Send:
 - a short "Comment tester" list (3–6 concrete steps with what he should see);
 - any risk or trade-off he should know.
 
-**Never merge without his explicit OK.** Merging is the `release` skill.
+**Never merge without his explicit OK.** Merging is the `release` skill. A two-step schema change (ADR 0007) gets **one** OK for both PRs: ask it once, for both, in plain words.
 
 ## Done when
 

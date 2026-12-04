@@ -23,6 +23,7 @@ Reformulate the need in 3–5 lines and get his "oui" before planning.
   - Save specs to `.superpowers/specs/` and plans to `.superpowers/plans/` — never `docs/superpowers/`, never committed (gitignored).
   - During brainstorming, ask him business questions only; decide technical options yourself and state them with a one-line reason.
 - Unsure? Treat it as complex.
+- **Something disappears from the database** (a column or table removed, renamed or retyped): plan **two PRs** from the start, see `db-migration` → « Remove or rename in two steps ». Tell him in the plan, in plain words, and ask for one OK covering both.
 
 ## 3. Branch
 - `git status` must be clean; pull `main`; create `feat/<short-slug>` in the main checkout (no worktrees).

@@ -46,10 +46,11 @@ Modular monolith, hexagonal. Business code lives in `server/modules/<module>/dom
 9. **Never delete, skip or weaken a test** to make an implementation pass. Never bypass hooks (`--no-verify`).
 10. **No unrequested changes.** Propose them, wait for his OK. Check `git status` before starting; never overwrite or discard existing changes without asking.
 11. **Authentication is Supabase Auth** (`@nuxtjs/supabase`): never custom passwords, sessions, tokens, user tables duplicating `auth.users`, or auth emails. Accounts by admin invitation by default. Details: `.claude/rules/security.md` → Authentication.
+12. **Schema changes never break the live app.** Production is migrated a few minutes before the new code goes live. Removing, renaming or retyping a column or table is done in two PRs: first the code stops using it, then, once that is live, the migration alone. CI enforces it (`npm run check:migrations`); explain it to him in plain words (`db-migration` skill, ADR 0007).
 
 ## How to work
 
-- One feature at a time, on its own branch (`feat/…`, `fix/…`), never on `main`. Small atomic commits (English, conventional style). PR for every change, CI green, his explicit OK before merging.
+- One feature at a time, on its own branch (`feat/…`, `fix/…`), never on `main`. Small atomic commits (English, conventional style). PR for every change, CI green, his explicit OK before merging. Only exception: one OK covers both PRs of a two-step schema change, the second merged by you only if the first is live and healthy (ADR 0007, `release` skill).
 - Start any new functionality with the `feature` skill. It decides between a quick plan in chat and the Superpowers flow (brainstorming → plan → TDD → verification).
 - Plan before implementing anything non-trivial. Implement incrementally, verify after each important step.
 - Use the project skills — they encode how things are done here:

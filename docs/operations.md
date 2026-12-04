@@ -34,7 +34,7 @@ Les noms sont listés dans `.env.example`. Les valeurs ne sont **jamais** dans l
 | Cloudflare : réglages du Worker (Settings → Variables and Secrets) | variable `NUXT_PUBLIC_SITE_URL` (adresse publique de l'app : les liens des emails d'invitation et de mot de passe pointent dessus) ; secrets `NUXT_SUPABASE_SECRET_KEY` (contourne la RLS, réservé au serveur : tâches planifiées et gestion des comptes), `NUXT_ANTHROPIC_API_KEY`. Conservés à chaque mise en ligne (`keep_vars`). |
 | GitHub : secrets du repo | `CLOUDFLARE_API_TOKEN` (jeton de **compte** Cloudflare, modèle « Edit Cloudflare Workers », nommé `<app>-github`), `CLOUDFLARE_ACCOUNT_ID` |
 | GitHub : variables de l'environnement `production` | `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` (valeurs **prod**, publiques par conception : la RLS protège les données ; lues à la construction de l'app) |
-| GitHub : environnement `preview` (facultatif) | variables `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` avec les valeurs **dev** ; secret `NUXT_SUPABASE_SECRET_KEY` de **dev** si l'on veut tester les invitations ou les tâches planifiées sur une preview |
+| GitHub : environnement `preview` (facultatif) | variables `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` avec les valeurs **dev** ; secret `NUXT_SUPABASE_SECRET_KEY` de **dev** si l'on veut tester les invitations ou les tâches planifiées sur une preview ; secrets `SUPABASE_ACCESS_TOKEN` (jeton d'accès Supabase du compte qui possède la base de test) et `SUPABASE_DEV_PROJECT_REF` (sa référence) : chaque preview y applique d'abord les migrations de sa PR (ADR 0007) |
 | Supabase → Authentication → SMTP (prod) | identifiants du fournisseur d'emails (Resend, Brevo…), saisis dans le tableau de bord Supabase |
 | GitHub : secrets de l'environnement `production` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD` (migrations appliquées par `deploy.yml`) |
 
@@ -55,6 +55,16 @@ Suivre une mise en ligne : GitHub → onglet **Actions** → **Deploy (productio
 
 ### Récupérer les améliorations du modèle
 Le repo `app-template` de l'organisation évolue (règles, recettes, garde-fous, CI). Pour les récupérer dans cette app : dire à Claude « mets à jour le harness » (skill `sync-harness`). Seul le harness est mis à jour, jamais le code métier, et tout passe par une PR. Le modèle d'origine et le dernier commit synchronisé sont notés dans `.claude/template.json`.
+
+### Supprimer ou renommer une colonne (en deux temps)
+La base prod est mise à jour quelques minutes **avant** le nouveau code : pendant ce temps, l'ancienne version de l'app tourne sur la nouvelle base. Supprimer d'un coup une colonne qu'elle lit encore afficherait des erreurs. Claude fait donc deux PR (ADR 0007) :
+1. l'app arrête d'utiliser la colonne → mise en ligne, vérification ;
+2. la migration qui la supprime, seule → mise en ligne.
+
+Un seul OK suffit pour les deux : Claude ne merge la seconde que si la première est en ligne et sans erreur. La CI refuse une suppression mélangée à du code (`npm run check:migrations`).
+
+### La base de test partagée
+Les previews utilisent une seule base de test (variables et secrets de l'environnement GitHub `preview`). Avant chaque preview, le robot y applique les migrations de la PR qui manquent (`scripts/apply-dev-migrations.mjs`), qu'elles aient été appliquées avant par Claude (MCP) ou par la CLI. Une PR abandonnée y laisse ses ajouts : sans gravité, ils sont additifs.
 
 ### Revenir en arrière
 - **App** : Cloudflare → Workers & Pages → le Worker → **Deployments** → « ⋯ » à droite de la version précédente → **Rollback**. La prochaine mise en ligne depuis `main` remplacera cette version : y inclure la correction.

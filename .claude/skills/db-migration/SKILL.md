@@ -9,6 +9,7 @@ description: Use when the database schema must change - new table, new column, i
 - Every schema change is a **new** SQL file in `supabase/migrations/`. Never edit a migration that is committed or applied — a hook blocks it; write a new one that corrects it.
 - Claude applies migrations to **DEV only** (Supabase MCP is scoped to the DEV project). PROD is migrated by `deploy.yml` after a merge to `main`, once CI is green, right **before** the new code goes live. Never connect to or run SQL on PROD.
 - No destructive change (DROP, column type narrowing, DELETE/UPDATE of existing rows, NOT NULL on a populated column) without: a French explanation of what data could be lost or broken, and his explicit "oui".
+- Removing, renaming or retyping a column or table, or making it `not null`: **always two PRs** (below). CI refuses a destructive migration shipped with other files (`npm run check:migrations`, ADR 0007).
 
 ## 1. Design
 - Check the current schema first: MCP `list_tables`, read existing migrations and `docs/architecture.md`.
@@ -31,6 +32,13 @@ description: Use when the database schema must change - new table, new column, i
   One policy per operation (select/insert/update/delete), least privilege, `to authenticated` (never `anon` for business data unless explicitly public), use `(select auth.uid())` for performance. Only add the policies the feature needs.
 - Evolve without breaking (expand/contract): add nullable column → backfill → add constraint in a later migration; rename = add new + copy + switch code + drop old later.
 - The migration runs while the **previous** code is still live (a few seconds to a few minutes): never drop or rename something the live code still reads in the same PR that stops reading it. Drop it in a later PR.
+
+### Remove or rename in two steps (ADR 0007)
+1. **Explain** (French, plain words, no jargon), e.g.: « On fait ce changement en deux temps. D'abord l'application arrête d'utiliser l'ancienne case. Une fois cette version en ligne et vérifiée, on supprime la case. Sinon, pendant quelques minutes, l'ancienne version chercherait une case qui n'existe plus et afficherait des erreurs. Je m'occupe des deux mises en ligne : il me faut juste ton OK une fois, pour les deux. »
+2. **PR 1** (`feat/…`): the code stops reading and writing it. If data must move (rename, new type): add the new column, copy the data, switch the code — all additive. Normal flow, preview, his test.
+3. **PR 2** (`chore/drop-…`, branched from `main`, opened as a **draft**): the destructive migration **only**, plus regenerated types and docs. Its typecheck fails until PR 1 is merged: expected; say so in the PR body.
+4. One OK for both, then the `release` skill → « Two-step schema change ».
+- Exception, only with his explicit OK and a reason he understood (e.g. dropping a table created by a feature that never went live): `-- destructive-ok: <reason>` on the line before the statement.
 - Functions: `security invoker` by default; `security definer` only with `set search_path = ''` and a written reason.
 
 ## 3. Apply to DEV and verify
