@@ -6,8 +6,8 @@ const cmd = String(input?.tool_input?.command ?? '')
 const has = (re) => re.test(cmd)
 
 // Production is never touched from a session: deploys and prod migrations go through PR + CI.
-if (has(/\bwrangler\b[^\n]*\bdeploy\b/)) block('No direct deploy. Production deploys happen when a PR is merged to main (Cloudflare Workers Builds).')
-if (has(/\bsupabase\b[^\n]*\bdb\s+push\b/)) block('No direct `supabase db push`. Migrations reach prod through CI (db-migrate.yml) after merge; apply to dev via the Supabase MCP.')
+if (has(/\bwrangler\b[^\n]*\bdeploy\b/)) block('No direct deploy. Production deploys run in GitHub Actions (deploy.yml) once CI is green on main after a merge.')
+if (has(/\bsupabase\b[^\n]*\bdb\s+push\b/)) block('No direct `supabase db push`. Migrations reach prod through GitHub Actions (deploy.yml) after merge; apply to dev via the Supabase MCP.')
 if (has(/\bsupabase\b[^\n]*\bdb\s+reset\b[^\n]*--linked/)) block('Never reset a linked (remote) database.')
 
 // Git history and other people's work are protected.

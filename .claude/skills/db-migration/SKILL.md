@@ -7,7 +7,7 @@ description: Use when the database schema must change - new table, new column, i
 
 ## Golden rules
 - Every schema change is a **new** SQL file in `supabase/migrations/`. Never edit a migration that is committed or applied — a hook blocks it; write a new one that corrects it.
-- Claude applies migrations to **DEV only** (Supabase MCP is scoped to the DEV project). PROD is migrated by CI (`db-migrate.yml`) on merge to `main`. Never connect to or run SQL on PROD.
+- Claude applies migrations to **DEV only** (Supabase MCP is scoped to the DEV project). PROD is migrated by `deploy.yml` after a merge to `main`, once CI is green, right **before** the new code goes live. Never connect to or run SQL on PROD.
 - No destructive change (DROP, column type narrowing, DELETE/UPDATE of existing rows, NOT NULL on a populated column) without: a French explanation of what data could be lost or broken, and his explicit "oui".
 
 ## 1. Design
@@ -30,6 +30,7 @@ description: Use when the database schema must change - new table, new column, i
   Role-based rows: use the existing `public.has_role('<role>')` helper, e.g. `using ((select public.has_role('admin')))` or `using ((select auth.uid()) = owner_id or (select public.has_role('admin')))`. New role = `alter type public.app_role add value '<role>';` in its own migration (a new enum value cannot be used in the same transaction), then update `server/modules/access/domain/permissions.ts`.
   One policy per operation (select/insert/update/delete), least privilege, `to authenticated` (never `anon` for business data unless explicitly public), use `(select auth.uid())` for performance. Only add the policies the feature needs.
 - Evolve without breaking (expand/contract): add nullable column → backfill → add constraint in a later migration; rename = add new + copy + switch code + drop old later.
+- The migration runs while the **previous** code is still live (a few seconds to a few minutes): never drop or rename something the live code still reads in the same PR that stops reading it. Drop it in a later PR.
 - Functions: `security invoker` by default; `security definer` only with `set search_path = ''` and a written reason.
 
 ## 3. Apply to DEV and verify

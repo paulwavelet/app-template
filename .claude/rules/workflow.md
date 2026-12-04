@@ -9,4 +9,4 @@
 - Explain significant changes and the trade-offs made, in French, to the user.
 - Never implement unrequested changes without his prior OK. Suggest them instead.
 - Never claim a test, command or verification was executed when it was not.
-- PRs: English title and description explaining *why*, CI green, his explicit OK before merge. Merge = production deploy.
+- PRs: English title and description explaining *why*, CI green, his explicit OK before merge. Merge = production deploy (automatic, once CI is green on `main`).

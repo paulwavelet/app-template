@@ -19,12 +19,14 @@ Production holds his real company data. Go slowly, verify, and be ready to roll 
 - [ ] `gh pr merge <number> --squash --delete-branch`.
 - [ ] `git switch main && git pull`.
 
-Never push directly to `main`, never force-push, never deploy by hand with `wrangler deploy` — Cloudflare Workers Builds deploys on merge.
+Never push directly to `main`, never force-push, never deploy by hand with `wrangler deploy`: GitHub Actions deploys once CI is green on `main` (ADR 0006).
 
 ## 2. Watch the deployment
 
-- [ ] Database: if migrations changed, watch the `db-migrate` workflow: `gh run list --workflow db-migrate.yml --limit 1`, then `gh run watch <id>`. If it fails: stop, read the log, tell him, do NOT apply anything by hand.
-- [ ] App: follow the Cloudflare Workers Builds deployment (Cloudflare MCP builds) until it succeeds. If the build fails, the previous version stays live — read the build log and fix through a new PR.
+Production goes live in two workflows, one after the other: **CI** on the merge commit, then **Deploy (production)** (build → database migrations → Worker).
+- [ ] CI on `main`: `gh run list --workflow ci.yml --branch main --limit 1`, then `gh run watch <id>`. If it is red, nothing is deployed: the previous version stays live. Read the log, tell him, fix through a new PR.
+- [ ] Deploy: `gh run list --workflow deploy.yml --limit 1`, then `gh run watch <id>`. Tell him how long it took.
+- [ ] If the deploy fails **before** the migrations step: nothing changed in production. If it fails **during or after** the migrations: the database may be ahead of the live code — read the log, tell him, never apply anything by hand. A fix goes through a new PR; re-running the same deploy (« Re-run jobs », or `gh workflow run deploy.yml --ref main`) is fine once the cause is understood (e.g. an expired token).
 
 ## 3. Smoke test production
 
@@ -41,7 +43,8 @@ Never push directly to `main`, never force-push, never deploy by hand with `wran
 ## 5. Rollback
 
 App:
-- [ ] Roll back to the previous Worker version in Cloudflare (Cloudflare MCP or dashboard: Workers → Deployments → previous version). Tell him what you did.
+- [ ] Roll back to the previous Worker version in Cloudflare (dashboard: Workers & Pages → the Worker → **Deployments** → « ⋯ » next to the previous version → **Rollback**; or the Cloudflare MCP). Tell him what you did. The database is not rolled back with it.
+- [ ] The next deploy from `main` replaces the rolled-back version: make sure the fix is in it.
 - [ ] Then fix in a new branch and go through `pre-merge-review` again.
 
 Database:
@@ -61,7 +64,7 @@ Database:
 ## Done when
 
 - [ ] PR merged with his explicit OK.
-- [ ] Migration workflow (if any) and Cloudflare deployment both succeeded — checked, not assumed.
+- [ ] CI on `main` and the **Deploy (production)** run both succeeded — checked, not assumed.
 - [ ] Production smoke test passed with the Playwright MCP.
 - [ ] Logs checked after deploy: no new errors.
 - [ ] He received a French summary of what went live.

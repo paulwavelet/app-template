@@ -60,7 +60,7 @@ Nothing is "done" until it is verified for real. Run every step; report honestly
 - [ ] `git push -u origin <branch>`.
 - [ ] `gh pr create` with an English title and a body explaining **why** (problem, approach, trade-offs, how to test, migration notes).
 - [ ] `gh pr checks --watch` until CI is green. If red: fix, push, re-check. Do not hide a failure.
-- [ ] Get the Cloudflare preview URL (PR comment or Cloudflare MCP builds).
+- [ ] Get the preview URL: the **Preview** workflow posts it as a PR comment (`gh pr view <n> --comments`). If previews are not configured for this app (the run says so), tell him to test locally instead.
 
 ## 8. Hand over to him (French, plain words)
 
