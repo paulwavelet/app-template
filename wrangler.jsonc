@@ -4,6 +4,15 @@
   "name": "app-template",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Keep the variables set in the Cloudflare dashboard (site URL…): a deploy deletes them otherwise.
+  "keep_vars": true,
+  // Worker Previews (preview.yml): one online copy per pull request, connected to Supabase DEV.
+  // They never inherit production settings; DEV values come from the GitHub `preview` environment.
+  "previews": {
+    "observability": {
+      "enabled": true
+    }
+  },
   // Workers Logs: structured logs from server/shared/logger.ts are searchable in the Cloudflare dashboard.
   "observability": {
     "enabled": true

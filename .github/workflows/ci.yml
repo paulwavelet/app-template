@@ -2,6 +2,7 @@ name: CI
 
 # Runs on every pull request and on every merge to main.
 # A pull request should not be merged while this workflow is red.
+# On main, a green run starts the production deploy (deploy.yml); a red one blocks it.
 on:
   pull_request:
   push:
