@@ -55,6 +55,7 @@ git diff BASE template/main -- CLAUDE.md .claude/rules .claude/skills .claude/ho
 ### 6. Check consistency
 - New workflows or scripts may need npm scripts or packages: compare `package.json` scripts with what `.github/workflows/*` and `scripts/` call. Missing ones: propose the exact `package.json` change, explain it, apply only after his OK (dependencies rules apply).
 - `.mcp.json` changes upstream: port them by hand, keeping this app's Supabase project ref.
+- New template ADRs may come with a « Mise en œuvre dans une application existante » section: config outside the synced paths (`wrangler.jsonc`, `nuxt.config.ts`…) and dashboard steps (Cloudflare, GitHub, Supabase). Port the config changes in this PR (show him the diff), and give him the dashboard steps as numbered clicks, in the order the ADR gives — some must be done **before** the PR is merged.
 - Update `.claude/template.json` `syncedCommit` to `TARGET`.
 
 ### 7. Verify and ship

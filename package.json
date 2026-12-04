@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:rls": "node scripts/check-rls.mjs",
-    "check": "npm run lint && npm run typecheck && npm run check:rls && npm run test",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "check": "npm run lint && npm run typecheck && npm run check:rls && npm run check:migrations && npm run test",
     "db:new": "supabase migration new",
     "db:types": "supabase gen types typescript --linked > app/types/database.types.ts"
   },

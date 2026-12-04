@@ -18,7 +18,7 @@ The user is a business owner, **not a developer**. He knows his trade (construct
 
 Nuxt (TypeScript strict, Nuxt UI) · Supabase (Postgres, Auth, Storage, RLS) · Cloudflare Workers (hosting, cron triggers, Workers Logs) · Claude API for AI features · Zod · Vitest · Playwright · GitHub (`gh` CLI).
 
-Environments: local (`npm run dev`) → Supabase **dev** project · branch preview URL on Cloudflare → Supabase dev · production (merge to `main`) → Supabase **prod**.
+Environments: local (`npm run dev`) → Supabase **dev** project · preview of each pull request on Cloudflare (`preview.yml`, link posted on the PR) → Supabase dev · production (merge to `main`, deployed by `deploy.yml` once CI is green) → Supabase **prod**.
 
 ## Commands
 
@@ -41,15 +41,16 @@ Modular monolith, hexagonal. Business code lives in `server/modules/<module>/dom
 4. **"L'IA propose, l'humain valide."** No AI output (tender analysis, drafted mail, suggested price…) triggers a business action without explicit human validation in the UI. Suggestions are visibly marked, with reasons and sources.
 5. **External integrations** (Calitix, EBP, Alobis, Kizeo, tender platforms…): verify the real API, its docs, auth, limits and terms **before** promising a sync. Report what you found in French. Prefer official APIs and email alerts over scraping.
 6. **Line endings**: `.gitattributes` enforces LF. Do not commit CRLF-only diffs.
-7. **Production is never touched directly.** No `supabase db push`, no `wrangler deploy`, no SQL on prod from your session. Prod changes go through a PR merged to `main` (Cloudflare deploys, CI migrates the DB).
+7. **Production is never touched directly.** No `supabase db push`, no `wrangler deploy`, no SQL on prod from your session. Prod changes go through a PR merged to `main`: once CI is green, GitHub Actions (`deploy.yml`) migrates the DB then deploys the app (ADR 0006).
 8. **Never claim** a test, command or check ran or passed unless you ran it in this session and saw the result. A feature is not done until it is verified (`npm run check`, e2e, and a real walkthrough with the Playwright MCP for UI changes).
 9. **Never delete, skip or weaken a test** to make an implementation pass. Never bypass hooks (`--no-verify`).
 10. **No unrequested changes.** Propose them, wait for his OK. Check `git status` before starting; never overwrite or discard existing changes without asking.
 11. **Authentication is Supabase Auth** (`@nuxtjs/supabase`): never custom passwords, sessions, tokens, user tables duplicating `auth.users`, or auth emails. Accounts by admin invitation by default. Details: `.claude/rules/security.md` → Authentication.
+12. **Schema changes never break the live app.** Production is migrated a few minutes before the new code goes live. Removing, renaming or retyping a column or table is done in two PRs: first the code stops using it, then, once that is live, the migration alone. CI enforces it (`npm run check:migrations`); explain it to him in plain words (`db-migration` skill, ADR 0007).
 
 ## How to work
 
-- One feature at a time, on its own branch (`feat/…`, `fix/…`), never on `main`. Small atomic commits (English, conventional style). PR for every change, CI green, his explicit OK before merging.
+- One feature at a time, on its own branch (`feat/…`, `fix/…`), never on `main`. Small atomic commits (English, conventional style). PR for every change, CI green, his explicit OK before merging. Only exception: one OK covers both PRs of a two-step schema change, the second merged by you only if the first is live and healthy (ADR 0007, `release` skill).
 - Start any new functionality with the `feature` skill. It decides between a quick plan in chat and the Superpowers flow (brainstorming → plan → TDD → verification).
 - Plan before implementing anything non-trivial. Implement incrementally, verify after each important step.
 - Use the project skills — they encode how things are done here:
@@ -63,7 +64,7 @@ Superpowers specs and plans go to **`.superpowers/specs/`** and **`.superpowers/
 ## Tools
 
 - **Supabase MCP**: connected to the **dev** project only. Use it to inspect the schema, apply migrations to dev, generate types, read logs and run the advisors. Never connect it to prod.
-- **Cloudflare MCP**: docs, builds (deploy status), observability (Workers logs).
+- **Cloudflare MCP**: docs, deployments and versions, observability (Workers logs). Deploy status and logs are in GitHub Actions (`gh run list --workflow deploy.yml`).
 - **Playwright MCP**: open the app, click through, take screenshots at desktop and mobile widths to verify UI work before saying it is done.
 - **Nuxt / Nuxt UI MCP, Context7**: up-to-date docs. Check them instead of relying on memory for framework APIs.
 - **GitHub**: `gh` CLI (PRs, checks, runs).

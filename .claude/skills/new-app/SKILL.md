@@ -71,7 +71,7 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - He pastes the **Project ref** (URL `…/project/<ref>`). Replace `REPLACE_WITH_DEV_PROJECT_REF` in `.mcp.json`. Ask him to restart the Code session and approve the Supabase MCP; after the restart, resume from `## Mise en place`.
 - Verify `list_tables` answers. Apply every migration of `supabase/migrations/` with `apply_migration`, in filename order. Run `get_advisors` (security, performance) and report. Regenerate types (`generate_typescript_types`) into `app/types/database.types.ts`.
 - **Then, in a separate message, authentication settings** (Supabase Auth sends the emails; these settings are not in the code). Numbered clicks, values from `docs/operations.md` → « Réglages Supabase », items 1–4:
-  1. Authentication → URL Configuration: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**` (preview URL added at step 7).
+  1. Authentication → URL Configuration: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**`.
   2. Authentication → Sign In / Providers → Email: « Confirm email » on, minimum password length 8.
   3. Invitation mode (step 1 answer): turn **off** « Allow new users to sign up ». Public sign-up modes: leave it on.
   4. Authentication → Emails → Templates: in « Invite user » and « Reset password », replace the link with the one given in `docs/operations.md` (copy it for him; he pastes it). Offer to write the French wording of both emails.
@@ -100,14 +100,17 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - Clicks: console.anthropic.com → Billing → monthly spend limit (propose 20–50 $) + email alert; API keys `<slug>-dev` (into his `.env`) and `<slug>-prod` (kept for step 7).
 
 ## Step 7 · Cloudflare (first time online)
-- Clicks: Workers & Pages → Create → Import a repository → his GitHub repo. Build and deploy commands from `README.md` → "Mise en ligne". Production branch `main`, preview deployments on.
-- Variables: build AND runtime `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`, `NUXT_PUBLIC_SITE_URL` (the production address: the `workers.dev` URL or his domain; update it if the domain changes); secrets `NUXT_SUPABASE_SECRET_KEY`, `NUXT_ANTHROPIC_API_KEY`. **PROD values** (step 8 project), never DEV.
-- Add the preview URL pattern (`https://*-<worker>.<account>.workers.dev/**`) to the DEV project's Redirect URLs.
-- Billing notifications on.
+Explain first (ADR 0006): Cloudflare **hosts** the app; **GitHub Actions puts it online** (`deploy.yml`, after CI is green on `main`) and builds one preview per pull request (`preview.yml`). The Worker is created by the first deploy (step 9). **Never** connect the GitHub repo in Cloudflare (« Import a repository », Workers Builds): it would deploy without waiting for CI, and its previews would use production settings.
+- Clicks: dash.cloudflare.com → **Workers & Pages**. If asked, choose the account's `workers.dev` subdomain (e.g. the company name): the app will live at `https://<worker>.<subdomain>.workers.dev`. Note the subdomain in `docs/operations.md`.
+- **Account ID**: Workers & Pages → **Account Details** (right column) → copy **Account ID** (an identifier, not a secret: fine in the chat).
+- **API token** (an account token, so it keeps working if he leaves the account): **Manage Account → Account API Tokens → Create Token** → template **Edit Cloudflare Workers** → **Use template** → Account Resources: *Include* + his account; Zone Resources: *All zones from an account* + his account → **Continue to summary** → **Create Token**. Name it `<slug>-github`. Cloudflare shows it **once**: he copies it straight into GitHub (next click), never into the chat.
+- GitHub → repo → **Settings → Secrets and variables → Actions → Secrets → New repository secret**: `CLOUDFLARE_API_TOKEN` (the token), `CLOUDFLARE_ACCOUNT_ID`.
+- Billing notifications on (Manage Account → Notifications), and tell him the Workers Free plan is fine until real data (then Workers Paid, 5 $/month).
 
 ## Step 8 · Supabase PROD + CI
 - Project `<slug>-prod`, EU region, **Pro plan** once real data arrives (explain: daily backups, never paused, about 25 $/month).
-- GitHub → Settings → Environments → `production` (optionally "required reviewers": him). Add the secrets listed in `.github/workflows/db-migrate.yml`, by name; he pastes the values.
+- GitHub → Settings → **Environments** → **New environment** `production`. Add the secrets listed at the top of `.github/workflows/deploy.yml` (Environment secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD`) and its **Environment variables** `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_KEY` (PROD project URL and **publishable** key: public by design). He pastes the values.
+- Previews (recommended): environment `preview` with the same two variables, **DEV** values; optionally the secret `NUXT_SUPABASE_SECRET_KEY` (DEV secret key: needed only to test invitations and scheduled tasks on a preview). Recommended secrets `SUPABASE_ACCESS_TOKEN` (his Supabase access token: Account → Access Tokens, name `<slug>-previews`) and `SUPABASE_DEV_PROJECT_REF`: each preview then applies its new migrations to the DEV project (ADR 0007). One DEV project is shared by everyone who opens PRs: decide which one with him. No Supabase change needed: on a preview, email links point to `NUXT_PUBLIC_SITE_URL` (`http://localhost:3000` by default), so invitations and password resets are tested locally.
 - **Authentication settings on PROD**, same four clicks as step 3 with the production address (Site URL and Redirect URLs).
 - **Emails (separate message), before any real user is invited.** Explain: Supabase's built-in email service is for testing only (only his team, about 2 emails/hour, no guarantee — check the current limits on supabase.com « Custom SMTP » with WebFetch and say what you found). Real emails need a sending service:
   1. Propose a provider with a free tier (Resend or Brevo); he creates the account and adds his company domain (SPF/DKIM DNS records: guide him, or ask who manages his domain).
@@ -116,7 +119,8 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - Write in `docs/operations.md` which provider sends the emails and who owns the account (never the password).
 
 ## Step 9 · First deploy
-- PR from `chore/bootstrap`, CI green (`gh pr checks --watch`), preview URL checked with Playwright MCP. He merges (explain the button). Watch the build and the `db-migrate` run.
+- PR from `chore/bootstrap`, CI green (`gh pr checks --watch`), preview URL (PR comment from the **Preview** workflow) checked with Playwright MCP. He merges (explain the button). Watch CI on `main`, then the **Deploy (production)** run (`gh run watch`): build, migrations, Worker.
+- Runtime settings of the new Worker (it exists now): Cloudflare → Workers & Pages → `<worker>` → **Settings → Variables and Secrets → Add**: `NUXT_PUBLIC_SITE_URL` (type *Text*, the production address), `NUXT_SUPABASE_SECRET_KEY` and `NUXT_ANTHROPIC_API_KEY` (type *Secret*, **PROD** values) → **Deploy**. They are kept by every later deploy (`keep_vars`). Update `NUXT_PUBLIC_SITE_URL` if the domain changes.
 - On PROD: he creates his account in the Supabase PROD dashboard (Authentication → Users → Add user → Create new user, Auto Confirm), then names himself admin **himself** (SQL editor, query from `docs/operations.md`); Claude never runs SQL on prod. He signs in on the production URL, then invites a first colleague from « Utilisateurs » and checks the email arrives. Screenshot of the prod app.
 - Fill `docs/operations.md`: URLs, project refs (not secrets), where each secret lives, who owns which account. Tick the last `## Mise en place` box.
 
@@ -126,5 +130,5 @@ Then write back a **fiche projet** (10–15 lines) and get his "oui". Write it t
 - [ ] Roles and permission matrix validated, migration applied on DEV, he is admin on DEV.
 - [ ] Supabase Auth configured on DEV (and PROD when online): URLs, sign-up setting, invite and reset email templates; custom SMTP on PROD.
 - [ ] `npm run check` passes; local app loads (screenshot) — run in this session.
-- [ ] (When online) PR CI green, preview and production URLs work, he is admin on PROD, spend limit and billing alerts set.
+- [ ] (When online) PR CI green, preview and production URLs work, **Deploy (production)** green after CI, he is admin on PROD, spend limit and billing alerts set.
 - [ ] No template placeholder left; `## Mise en place` checklist up to date.

@@ -37,7 +37,7 @@ L'application est disponible sur http://localhost:3000.
 | `npm run lint` | Vérifie le style du code et les règles d'architecture |
 | `npm run typecheck` | Vérifie les types TypeScript |
 | `npm run check:rls` | Vérifie que chaque table a la sécurité par ligne (RLS) activée |
-| `npm run check` | Lance lint + types + RLS + tests unitaires |
+| `npm run check` | Lance lint + types + RLS + contrôle des migrations destructrices + tests unitaires |
 
 Les tests e2e fonctionnent sans projet Supabase : ils ne visitent que les pages publiques. La première fois, installer le navigateur avec `npx playwright install chromium`.
 
@@ -54,11 +54,13 @@ Règles : une migration par changement, ne jamais modifier une migration déjà 
 
 ## Mise en ligne
 
-- **Application** : un merge sur `main` déclenche la mise en ligne automatique par Cloudflare Workers Builds (le repo GitHub est connecté au Worker dans le tableau de bord Cloudflare). Chaque branche obtient une URL de prévisualisation.
-  - Commande de build : `npm run build` · commande de déploiement : `npx wrangler deploy`
-  - Variables à renseigner dans Cloudflare (production) : `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`, `NUXT_PUBLIC_SITE_URL` (aussi en variables de build), `NUXT_SUPABASE_SECRET_KEY` et `NUXT_ANTHROPIC_API_KEY` en **secrets**.
+- **Application** : après un merge sur `main`, la CI repasse sur `main` ; si elle est verte, GitHub Actions (`.github/workflows/deploy.yml`) construit l'application, applique les nouvelles migrations sur la base **prod**, puis met en ligne le Worker Cloudflare. Si la CI est rouge, rien n'est mis en ligne. Suivi : onglet **Actions → Deploy (production)** du repo GitHub. Voir l'[ADR 0006](docs/adr/0006-mise-en-ligne-par-github-actions.md).
+  - Le repo n'est **pas** relié au Worker dans Cloudflare (pas de Workers Builds).
+  - Secrets du repo GitHub : `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Environnement GitHub `production` : secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD` et variables `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY`.
+  - Réglages du Worker dans Cloudflare (Settings → Variables and Secrets) : `NUXT_PUBLIC_SITE_URL` en texte, `NUXT_SUPABASE_SECRET_KEY` et `NUXT_ANTHROPIC_API_KEY` en **secrets**. Conservés à chaque mise en ligne (`keep_vars` dans `wrangler.jsonc`).
+- **Versions de test (previews)** : chaque pull request obtient sa copie en ligne, reliée à la base **dev**, dont le lien est posté en commentaire de la PR (`.github/workflows/preview.yml`). Facultatif : environnement GitHub `preview` avec les variables `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` (valeurs **dev**) et, si besoin, le secret `NUXT_SUPABASE_SECRET_KEY` de dev. Avec les secrets `SUPABASE_ACCESS_TOKEN` et `SUPABASE_DEV_PROJECT_REF`, chaque preview applique d'abord ses nouvelles migrations à la base de test partagée ([ADR 0007](docs/adr/0007-migrations-sans-coupure.md)).
 - **Comptes et emails** : les comptes sont créés sur invitation (page `/admin/utilisateurs`), les emails sont envoyés par Supabase. Réglages Supabase à faire à la main (URL, inscription publique désactivée, modèles d'email, SMTP en production) : voir [Exploitation → Comptes et authentification](docs/operations.md#comptes-et-authentification).
-- **Base de données** : les nouvelles migrations sont appliquées au projet Supabase **prod** par GitHub Actions après le merge (`.github/workflows/db-migrate.yml`). Secrets GitHub à créer : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD`.
+- **Base de données** : les nouvelles migrations sont appliquées au projet Supabase **prod** par le même workflow, juste avant la mise en ligne du code. Supprimer, renommer ou changer le type d'une colonne se fait en **deux PR** (le code d'abord, la migration seule ensuite) : la CI l'impose ([ADR 0007](docs/adr/0007-migrations-sans-coupure.md)).
 - **Tâches automatiques** : déclarées dans `nuxt.config.ts` (`nitro.scheduledTasks`) et dans `wrangler.jsonc` (`triggers.crons`), en heure UTC. En local, une tâche se lance à la main via `http://localhost:3000/_nitro/tasks/<nom-de-la-tâche>`.
 
 ## Où est quoi

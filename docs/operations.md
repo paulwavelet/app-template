@@ -12,17 +12,17 @@
 - [ ] 4. Clés locales (`.env`) remplies, app lancée en local, premier compte créé
 - [ ] 5. Rôles et droits définis, premier administrateur nommé (dev)
 - [ ] 6. Console Anthropic : plafond de dépense et clés (si l'app utilise l'IA)
-- [ ] 7. Cloudflare relié au repo, variables et secrets de prod
-- [ ] 8. Base Supabase **prod** (authentification + envoi d'emails SMTP) et secrets GitHub
-- [ ] 9. Première mise en ligne, administrateur nommé en prod
+- [ ] 7. Cloudflare : sous-domaine `workers.dev`, jeton API et Account ID enregistrés dans GitHub
+- [ ] 8. Base Supabase **prod** (authentification + envoi d'emails SMTP), environnements GitHub `production` (et `preview`)
+- [ ] 9. Première mise en ligne, variables et secrets du Worker, administrateur nommé en prod
 
 ## Environnements
 
 | Environnement | URL | Base de données | Déploiement |
 |---|---|---|---|
 | Local | http://localhost:3000 | Supabase **dev** | `npm run dev` |
-| Preview | URL Cloudflare générée par branche | Supabase **dev** | automatique à chaque push sur une branche |
-| Production | _à compléter_ | Supabase **prod** | automatique au merge sur `main` |
+| Preview | `https://pr-<numéro>-<worker>.<sous-domaine>.workers.dev`, lien posté en commentaire de la PR | Supabase **dev** | automatique à chaque push sur une PR (`preview.yml`), supprimée à la fermeture de la PR |
+| Production | _à compléter_ | Supabase **prod** | automatique après un merge sur `main`, une fois la CI verte (`deploy.yml`) |
 
 ## Variables d'environnement et secrets
 
@@ -31,10 +31,12 @@ Les noms sont listés dans `.env.example`. Les valeurs ne sont **jamais** dans l
 | Où | Contient |
 |---|---|
 | `.env` (PC local, rempli à la main) | valeurs du projet Supabase **dev** et clé API Claude de dev |
-| Cloudflare : variables de build + runtime | `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` (valeurs **prod**, publiques par conception : la RLS protège les données), `NUXT_PUBLIC_SITE_URL` (adresse publique de l'app : les liens des emails d'invitation et de mot de passe pointent dessus) |
-| Cloudflare : secrets | `NUXT_SUPABASE_SECRET_KEY` (contourne la RLS, réservé au serveur : tâches planifiées et gestion des comptes), `NUXT_ANTHROPIC_API_KEY` |
+| Cloudflare : réglages du Worker (Settings → Variables and Secrets) | variable `NUXT_PUBLIC_SITE_URL` (adresse publique de l'app : les liens des emails d'invitation et de mot de passe pointent dessus) ; secrets `NUXT_SUPABASE_SECRET_KEY` (contourne la RLS, réservé au serveur : tâches planifiées et gestion des comptes), `NUXT_ANTHROPIC_API_KEY`. Conservés à chaque mise en ligne (`keep_vars`). |
+| GitHub : secrets du repo | `CLOUDFLARE_API_TOKEN` (jeton de **compte** Cloudflare, modèle « Edit Cloudflare Workers », nommé `<app>-github`), `CLOUDFLARE_ACCOUNT_ID` |
+| GitHub : variables de l'environnement `production` | `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` (valeurs **prod**, publiques par conception : la RLS protège les données ; lues à la construction de l'app) |
+| GitHub : environnement `preview` (facultatif) | variables `NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_KEY` avec les valeurs **dev** ; secret `NUXT_SUPABASE_SECRET_KEY` de **dev** si l'on veut tester les invitations ou les tâches planifiées sur une preview ; secrets `SUPABASE_ACCESS_TOKEN` (jeton d'accès Supabase du compte qui possède la base de test) et `SUPABASE_DEV_PROJECT_REF` (sa référence) : chaque preview y applique d'abord les migrations de sa PR (ADR 0007) |
 | Supabase → Authentication → SMTP (prod) | identifiants du fournisseur d'emails (Resend, Brevo…), saisis dans le tableau de bord Supabase |
-| GitHub : secrets de l'environnement `production` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD` (migrations appliquées par `db-migrate.yml`) |
+| GitHub : secrets de l'environnement `production` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_PROJECT_REF`, `SUPABASE_PROD_DB_PASSWORD` (migrations appliquées par `deploy.yml`) |
 
 ## Tâches planifiées
 
@@ -47,13 +49,25 @@ Un cron se déclare à **deux endroits**, qui doivent rester identiques : `nuxt.
 ## Procédures
 
 ### Mettre en production
-Merger la PR sur `main` (skill `release`). Cloudflare déploie l'app, la CI applique les migrations sur la base prod.
+Merger la PR sur `main` (skill `release`). La CI repasse sur `main` ; si elle est verte, le workflow **Deploy (production)** construit l'app, applique les migrations sur la base prod, puis met le Worker en ligne (ADR 0006). Si la CI est rouge, rien ne part en production.
+
+Suivre une mise en ligne : GitHub → onglet **Actions** → **Deploy (production)** (durée et journal de chaque étape). Relancer une mise en ligne sans nouveau merge : même page → **Run workflow** → branche `main`.
 
 ### Récupérer les améliorations du modèle
 Le repo `app-template` de l'organisation évolue (règles, recettes, garde-fous, CI). Pour les récupérer dans cette app : dire à Claude « mets à jour le harness » (skill `sync-harness`). Seul le harness est mis à jour, jamais le code métier, et tout passe par une PR. Le modèle d'origine et le dernier commit synchronisé sont notés dans `.claude/template.json`.
 
+### Supprimer ou renommer une colonne (en deux temps)
+La base prod est mise à jour quelques minutes **avant** le nouveau code : pendant ce temps, l'ancienne version de l'app tourne sur la nouvelle base. Supprimer d'un coup une colonne qu'elle lit encore afficherait des erreurs. Claude fait donc deux PR (ADR 0007) :
+1. l'app arrête d'utiliser la colonne → mise en ligne, vérification ;
+2. la migration qui la supprime, seule → mise en ligne.
+
+Un seul OK suffit pour les deux : Claude ne merge la seconde que si la première est en ligne et sans erreur. La CI refuse une suppression mélangée à du code (`npm run check:migrations`).
+
+### La base de test partagée
+Les previews utilisent une seule base de test (variables et secrets de l'environnement GitHub `preview`). Avant chaque preview, le robot y applique les migrations de la PR qui manquent (`scripts/apply-dev-migrations.mjs`), qu'elles aient été appliquées avant par Claude (MCP) ou par la CLI. Une PR abandonnée y laisse ses ajouts : sans gravité, ils sont additifs.
+
 ### Revenir en arrière
-- **App** : dans Cloudflare, revenir à la version précédente du Worker.
+- **App** : Cloudflare → Workers & Pages → le Worker → **Deployments** → « ⋯ » à droite de la version précédente → **Rollback**. La prochaine mise en ligne depuis `main` remplacera cette version : y inclure la correction.
 - **Base de données** : jamais de modification à la main en prod. Écrire une migration corrective et la déployer.
 
 ### Un incident
@@ -78,7 +92,7 @@ Ces réglages ne sont pas dans le code : ils se font à la main dans le tableau 
 
 1. **Authentication → URL Configuration**
    - **Site URL** : `http://localhost:3000` sur dev ; l'adresse de production sur prod.
-   - **Redirect URLs** : ajouter `<adresse>/confirm` et `<adresse>/nouveau-mot-de-passe` pour chaque adresse utilisée avec ce projet. Dev : `http://localhost:3000/**` et l'adresse des previews Cloudflare (par exemple `https://*-<nom-du-worker>.<compte>.workers.dev/**`). Prod : l'adresse de production. Sans cela, les liens des emails renvoient vers la page d'accueil et ne fonctionnent pas.
+   - **Redirect URLs** : ajouter `<adresse>/confirm` et `<adresse>/nouveau-mot-de-passe` pour chaque adresse utilisée avec ce projet. Dev : `http://localhost:3000/**`. Prod : l'adresse de production. Sans cela, les liens des emails renvoient vers la page d'accueil et ne fonctionnent pas.
 2. **Authentication → Sign In / Providers → Email** : laisser « Confirm email » activé ; mot de passe de 8 caractères minimum (comme l'application).
 3. **Authentication → Sign In / Providers** : **désactiver « Allow new users to sign up »** (mode invitation). Les invitations envoyées par un administrateur continuent de fonctionner.
 4. **Authentication → Emails → Templates** : remplacer le lien des modèles suivants (le texte autour peut être personnalisé, en français) :
